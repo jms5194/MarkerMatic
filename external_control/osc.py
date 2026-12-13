@@ -51,6 +51,7 @@ def map_osc_external_control_dispatcher(dispatcher: Dispatcher) -> None:
     for action in ArmedAction:
         dispatcher.map(f"/markermatic/armed/{action}", _handle_armed, action)
     dispatcher.map("/markermatic/marker", _handle_marker)
+    dispatcher.map("/markermatic/is_me", _handle_is_me)
 
 
 def _handle_mode_change(_address: str, mode: list[PlaybackState], *_) -> None:
@@ -73,3 +74,8 @@ def _handle_marker(_address: str, marker_name: Optional[str] = None) -> None:
             PyPubSubTopics.PLACE_MARKER_WITH_NAME,
             marker_name="Marker from External Control",
         )
+
+def _handle_is_me(_address: str) -> None:
+    pub.sendMessage(
+        PyPubSubTopics.IS_ME, received_from_markermatic=True
+    )

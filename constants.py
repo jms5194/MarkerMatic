@@ -103,3 +103,4 @@ class PyPubSubTopics(StrEnum):
     DAW_CONNECTION_STATUS = auto()
     TRANSPORT_ACTION = auto()
     ARMED_ACTION = auto()
+    IS_ME = auto()

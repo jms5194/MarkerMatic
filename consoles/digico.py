@@ -85,7 +85,9 @@ class DiGiCo(Console):
         self.console_send_lock = threading.Lock()
         self.digico_osc_server = None
         self.repeater_osc_server = None
+        self.repeater_disabled = False
         pub.subscribe(self._shutdown_servers, PyPubSubTopics.SHUTDOWN_SERVERS)
+        pub.subscribe(self._disable_repeated_osc, PyPubSubTopics.IS_ME)
 
     def start_managed_threads(
         self, start_managed_thread: Callable[[str, Any], None]
@@ -177,6 +179,7 @@ class DiGiCo(Console):
 
         if settings.forwarder_enabled:
             try:
+                self.repeater_client.send_message("/markermatic/is_me",True)
                 self.repeater_client.send_message(osc_address, console_name)
             except Exception as e:
                 logger.error(f"Console name cannot be repeated: {e}")
@@ -195,6 +198,7 @@ class DiGiCo(Console):
 
         if settings.forwarder_enabled:
             try:
+                self.repeater_client.send_message("/markermatic/is_me", True)
                 self.repeater_client.send_message(osc_address, *args)
             except Exception as e:
                 logger.error(f"Snapshot info cannot be repeated: {e}")
@@ -218,6 +222,7 @@ class DiGiCo(Console):
 
         if settings.forwarder_enabled:
             try:
+                self.repeater_client.send_message("/markermatic/is_me", True)
                 self.repeater_client.send_message(osc_address, [*args])
             except Exception as e:
                 logger.error(f"Macro name cannot be repeated: {e}")
@@ -353,6 +358,7 @@ class DiGiCo(Console):
 
         if settings.forwarder_enabled:
             try:
+                self.repeater_client.send_message("/markermatic/is_me", True)
                 self.repeater_client.send_message(osc_address, [*args])
             except Exception as e:
                 logger.error(f"Snapshot cue number cannot be repeated: {e}")
@@ -364,14 +370,20 @@ class DiGiCo(Console):
 
     # Repeater Functions
 
+    def _disable_repeated_osc(self):
+        self.disable_repeated_osc = True
+
     def _receive_repeater_OSC(self) -> None:
-        self.repeater_dispatcher.set_default_handler(self.send_to_console)
+        if not self.repeater_disabled:
+            self.repeater_dispatcher.set_default_handler(self.send_to_console)
+            self.repeater_disabled = False
 
     def _forward_OSC(self, osc_address: str, *args) -> None:
         from app_settings import settings
 
         if settings.forwarder_enabled:
             try:
+                self.repeater_client.send_message("/markermatic/is_me", True)
                 self.repeater_client.send_message(osc_address, [*args])
             except Exception as e:
                 logger.error(f"Forwarder error: {e}")
